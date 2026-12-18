@@ -1,0 +1,27 @@
+import { handleApplicationRequest } from './application-email';
+
+interface Env {
+  APPLICATION_EMAIL?: string;
+  ASSETS: {
+    fetch(request: Request): Promise<Response>;
+  };
+  RESEND_API_KEY?: string;
+  RESEND_FROM_EMAIL?: string;
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/applications') {
+      if (request.method !== 'POST') {
+        return Response.json(
+          { error: 'Method not allowed.' },
+          { status: 405, headers: { Allow: 'POST' } }
+        );
+      }
+      return handleApplicationRequest(request, env);
+    }
+
+    return env.ASSETS.fetch(request);
+  },
+};

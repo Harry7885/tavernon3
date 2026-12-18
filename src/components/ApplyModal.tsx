@@ -56,6 +56,51 @@ const PREFERRED_NIGHTS = [
   'Flexible',
 ] as const;
 
+type ApplicationFields = Record<string, string | string[]>;
+
+async function encodeFile(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+
+async function sendApplication(
+  type: ApplyFormTab,
+  fields: ApplicationFields,
+  attachment?: File | null
+): Promise<void> {
+  const response = await fetch('/api/applications', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      type,
+      fields,
+      ...(attachment
+        ? {
+            attachment: {
+              filename: attachment.name,
+              content: await encodeFile(attachment),
+            },
+          }
+        : {}),
+    }),
+  });
+  const result: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message =
+      typeof result === 'object' &&
+      result !== null &&
+      'error' in result &&
+      typeof result.error === 'string'
+        ? result.error
+        : 'We could not send your application. Please try again.';
+    throw new Error(message);
+  }
+}
+
 export function ApplyModal({
   isOpen,
   initialTab = 'job',
@@ -69,6 +114,8 @@ export function ApplyModal({
       setActiveTab(initialTab);
       setJobError(null);
       setEntError(null);
+      setJobSubmitted(null);
+      setEntSubmitted(null);
     }
   }, [isOpen, initialTab]);
 
@@ -93,11 +140,13 @@ export function ApplyModal({
   const [jobSchedule, setJobSchedule] = useState<string>('Flexible');
   const [jobResumeText, setJobResumeText] = useState('');
   const [jobResumeLink, setJobResumeLink] = useState('');
+  const [jobResumeFile, setJobResumeFile] = useState<File | null>(null);
   const [jobResumeFileName, setJobResumeFileName] = useState<string | null>(
     null
   );
   const [jobCoverLetter, setJobCoverLetter] = useState('');
   const [jobError, setJobError] = useState<string | null>(null);
+  const [isSubmittingJob, setIsSubmittingJob] = useState(false);
   const [jobSubmitted, setJobSubmitted] = useState<{
     fullName: string;
     email: string;
@@ -105,7 +154,6 @@ export function ApplyModal({
     positions: string[];
     startDate: string;
     schedule: string;
-    mailtoHref: string;
   } | null>(null);
 
   // ---------------- Entertainment Signup State ----------------
@@ -121,6 +169,7 @@ export function ApplyModal({
   const [entNights, setEntNights] = useState<string>('Friday Live Music (6–9 PM)');
   const [entNotes, setEntNotes] = useState('');
   const [entError, setEntError] = useState<string | null>(null);
+  const [isSubmittingEnt, setIsSubmittingEnt] = useState(false);
   const [entSubmitted, setEntSubmitted] = useState<{
     fullName: string;
     groupName: string;
@@ -129,7 +178,6 @@ export function ApplyModal({
     types: string[];
     genre: string;
     rate: string;
-    mailtoHref: string;
   } | null>(null);
 
   if (!isOpen) return null;
@@ -153,9 +201,22 @@ export function ApplyModal({
   const handleResumeFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) {
+      setJobResumeFile(null);
       setJobResumeFileName(null);
       return;
     }
+    if (
+      !/\.(pdf|doc|docx|txt)$/i.test(file.name) ||
+      file.size > 8 * 1024 * 1024
+    ) {
+      setJobResumeFile(null);
+      setJobResumeFileName(null);
+      setJobError('Choose a PDF, DOC, DOCX, or TXT resume no larger than 8 MB.');
+      e.target.value = '';
+      return;
+    }
+    setJobError(null);
+    setJobResumeFile(file);
     const sizeKb = Math.max(1, Math.round(file.size / 1024));
     setJobResumeFileName(`${file.name} (${sizeKb} KB)`);
   };
@@ -166,7 +227,7 @@ export function ApplyModal({
     onClose();
   };
 
-  const handleJobSubmit = (e: FormEvent) => {
+  const handleJobSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setJobError(null);
 
@@ -202,35 +263,44 @@ export function ApplyModal({
     }
 
     const fullName = `${jobFirstName.trim()} ${jobLastName.trim()}`;
-    const subject = encodeURIComponent(
-      `Job Application – ${jobPositions.join(', ')} (${fullName})`
-    );
-    const bodyLines = [
-      `Name: ${fullName}`,
-      `Email: ${jobEmail.trim()}`,
-      `Phone: ${jobPhone.trim()}`,
-      `Position(s): ${jobPositions.join(', ')}`,
-      `Available Start Date: ${jobStartDate} (${jobSchedule})`,
-      jobResumeLink.trim() ? `Resume / Profile Link: ${jobResumeLink.trim()}` : '',
-      jobResumeFileName ? `Attached File Selected: ${jobResumeFileName}` : '',
-      jobCoverLetter.trim() ? `\nCover Letter:\n${jobCoverLetter.trim()}` : '',
-      jobResumeText.trim() ? `\nResume:\n${jobResumeText.trim()}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    setJobSubmitted({
-      fullName,
-      email: jobEmail.trim(),
-      phone: jobPhone.trim(),
-      positions: jobPositions,
-      startDate: jobStartDate,
-      schedule: jobSchedule,
-      mailtoHref: `${TAVERN_INFO.emailHref}?subject=${subject}&body=${encodeURIComponent(bodyLines)}`,
-    });
+    setIsSubmittingJob(true);
+    try {
+      await sendApplication(
+        'job',
+        {
+          Name: fullName,
+          Email: jobEmail.trim(),
+          Phone: jobPhone.trim(),
+          'Position(s)': jobPositions,
+          'Available Start Date': jobStartDate,
+          'Preferred Schedule': jobSchedule,
+          'Resume / Profile Link': jobResumeLink.trim() || 'Not provided',
+          'Resume Attachment': jobResumeFile?.name || 'Not attached',
+          'Cover Letter': jobCoverLetter.trim() || 'Not provided',
+          'Pasted Resume': jobResumeText.trim() || 'Not provided',
+        },
+        jobResumeFile
+      );
+      setJobSubmitted({
+        fullName,
+        email: jobEmail.trim(),
+        phone: jobPhone.trim(),
+        positions: jobPositions,
+        startDate: jobStartDate,
+        schedule: jobSchedule,
+      });
+    } catch (error) {
+      setJobError(
+        error instanceof Error
+          ? error.message
+          : 'We could not send your application. Please try again.'
+      );
+    } finally {
+      setIsSubmittingJob(false);
+    }
   };
 
-  const handleEntSubmit = (e: FormEvent) => {
+  const handleEntSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setEntError(null);
 
@@ -265,34 +335,38 @@ export function ApplyModal({
 
     const fullName = `${entFirstName.trim()} ${entLastName.trim()}`;
     const actLabel = entGroupName.trim() || fullName;
-    const subject = encodeURIComponent(
-      `Entertainment Signup – ${actLabel} (${entTypes.join(', ')})`
-    );
-    const bodyLines = [
-      `Contact Name: ${fullName}`,
-      `Email: ${entEmail.trim()}`,
-      `Phone: ${entPhone.trim()}`,
-      `Individual / Group Name: ${actLabel}`,
-      `Type of Entertainment: ${entTypes.join(', ')}`,
-      `Genre: ${entGenre.trim()}`,
-      `Preferred Schedule: ${entNights}`,
-      `Social / Portfolio Link: ${entPortfolioUrl.trim()}`,
-      `Rate / Pricing: ${entRate.trim()}`,
-      entNotes.trim() ? `\nSetup / Booking Notes:\n${entNotes.trim()}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    setEntSubmitted({
-      fullName,
-      groupName: actLabel,
-      email: entEmail.trim(),
-      phone: entPhone.trim(),
-      types: entTypes,
-      genre: entGenre.trim(),
-      rate: entRate.trim(),
-      mailtoHref: `${TAVERN_INFO.emailHref}?subject=${subject}&body=${encodeURIComponent(bodyLines)}`,
-    });
+    setIsSubmittingEnt(true);
+    try {
+      await sendApplication('entertainment', {
+        'Contact Name': fullName,
+        Email: entEmail.trim(),
+        Phone: entPhone.trim(),
+        'Group / Individual Name': actLabel,
+        'Type of Entertainment': entTypes,
+        Genre: entGenre.trim(),
+        'Preferred Availability': entNights,
+        'Social / Portfolio Link': entPortfolioUrl.trim(),
+        'Rate / Pricing': entRate.trim(),
+        'Setup / Booking Notes': entNotes.trim() || 'Not provided',
+      });
+      setEntSubmitted({
+        fullName,
+        groupName: actLabel,
+        email: entEmail.trim(),
+        phone: entPhone.trim(),
+        types: entTypes,
+        genre: entGenre.trim(),
+        rate: entRate.trim(),
+      });
+    } catch (error) {
+      setEntError(
+        error instanceof Error
+          ? error.message
+          : 'We could not send your inquiry. Please try again.'
+      );
+    } finally {
+      setIsSubmittingEnt(false);
+    }
   };
 
   return (
@@ -427,14 +501,10 @@ export function ApplyModal({
                     </div>
                   </div>
 
+                  <p className="text-sm text-emerald-100/90">
+                    Your application has been emailed to our management team.
+                  </p>
                   <div className="flex flex-wrap items-center gap-3 pt-2">
-                    <a
-                      href={jobSubmitted.mailtoHref}
-                      className="inline-flex items-center gap-2 rounded-md bg-[#d9a854] hover:bg-[#e5b96b] px-5 py-2.5 font-display text-xs sm:text-sm uppercase tracking-[0.14em] text-[#181411] font-medium transition-colors"
-                    >
-                      <Mail className="size-4" aria-hidden="true" />
-                      Send Copy via Email App
-                    </a>
                     <button
                       type="button"
                       onClick={() => {
@@ -442,6 +512,7 @@ export function ApplyModal({
                         setJobCoverLetter('');
                         setJobResumeText('');
                         setJobResumeLink('');
+                        setJobResumeFile(null);
                         setJobResumeFileName(null);
                       }}
                       className="rounded-md border border-[rgba(244,239,228,0.25)] px-5 py-2.5 font-display text-xs sm:text-sm uppercase tracking-[0.14em] text-[#f4efe4] hover:border-[#d9a854] transition-colors cursor-pointer"
@@ -758,9 +829,12 @@ export function ApplyModal({
                       </button>
                       <button
                         type="submit"
+                        disabled={isSubmittingJob}
                         className="px-6 py-2.5 font-display text-xs sm:text-sm uppercase tracking-widest bg-[#d9a854] hover:bg-[#e5b96b] text-[#181411] font-medium rounded-md transition-colors cursor-pointer"
                       >
-                        Submit Job Application
+                        {isSubmittingJob
+                          ? 'Sending Application…'
+                          : 'Submit Job Application'}
                       </button>
                     </div>
                   </div>
@@ -800,14 +874,10 @@ export function ApplyModal({
                     </div>
                   </div>
 
+                  <p className="text-sm text-emerald-100/90">
+                    Your inquiry has been emailed to our management team.
+                  </p>
                   <div className="flex flex-wrap items-center gap-3 pt-2">
-                    <a
-                      href={entSubmitted.mailtoHref}
-                      className="inline-flex items-center gap-2 rounded-md bg-[#d9a854] hover:bg-[#e5b96b] px-5 py-2.5 font-display text-xs sm:text-sm uppercase tracking-[0.14em] text-[#181411] font-medium transition-colors"
-                    >
-                      <Mail className="size-4" aria-hidden="true" />
-                      Send Copy via Email App
-                    </a>
                     <button
                       type="button"
                       onClick={() => {
@@ -1113,9 +1183,12 @@ export function ApplyModal({
                       </button>
                       <button
                         type="submit"
+                        disabled={isSubmittingEnt}
                         className="px-6 py-2.5 font-display text-xs sm:text-sm uppercase tracking-widest bg-[#d9a854] hover:bg-[#e5b96b] text-[#181411] font-medium rounded-md transition-colors cursor-pointer"
                       >
-                        Submit Entertainment Signup
+                        {isSubmittingEnt
+                          ? 'Sending Inquiry…'
+                          : 'Submit Entertainment Signup'}
                       </button>
                     </div>
                   </div>
