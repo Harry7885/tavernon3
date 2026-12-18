@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix Tavern on 3",
+  "description": "Neighborhood bar \u0026 grill in Rocky Hill, CT serving cast-iron comfort classics, weekend brunch, handcrafted cocktails, and live entertainment.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

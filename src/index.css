@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Oswald", "Arial Narrow", sans-serif;
+  --font-sans: "Lora", Georgia, serif;
+}
+
+:root {
+  color-scheme: dark;
+  --photo-dim: 0.65;
+  --glass-tint: 45%;
+  --background: oklch(16.5% 0.012 60);
+  --foreground: oklch(94% 0.022 85);
+  --card: oklch(20.5% 0.014 60);
+  --card-foreground: oklch(94% 0.022 85);
+  --primary: oklch(77% 0.12 82);
+  --primary-foreground: oklch(17% 0.02 60);
+  --secondary: oklch(26% 0.016 60);
+  --muted-foreground: oklch(74% 0.028 80);
+  --accent: oklch(50% 0.14 33);
+  --accent-foreground: oklch(97% 0.015 85);
+  --border: oklch(33% 0.02 70);
+  --glow: 0 18px 50px -20px oklch(77% 0.12 82 / 0.45);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tavern-glass {
+  background-color: color-mix(in oklab, var(--card) var(--glass-tint), transparent);
+  backdrop-filter: blur(10px) saturate(1.2);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  box-shadow: inset 0 1px oklch(100% 0 0 / 0.08);
+}
+
+.tavern-eyebrow {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.28em;
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.gold-rule {
+  height: 5px;
+  border-top: 1px solid var(--primary);
+  border-bottom: 1px solid var(--primary);
+  opacity: 0.7;
+}
+
+.shadow-glow {
+  box-shadow: var(--glow);
+}
+
+@keyframes ticker {
+  to {
+    transform: translate(-50%);
+  }
+}
+
+.ticker-track {
+  animation: 40s linear infinite ticker;
+}
+
+.gm-style .gm-style-iw-c {
+  color: #181411;
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
