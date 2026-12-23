@@ -225,7 +225,7 @@ export function HomeView({ onNavigate, onOpenReserve }: HomeViewProps) {
             >
               <ResilientImage
                 src={TAVERN_IMAGES.entertainmentFlyer}
-                alt="Tavern on 3 Monthly Entertainment Flyer featuring December Friday Music Nights and Saturday DJ Karaoke with Kelsey"
+                alt="Tavern on 3 January live music flyer featuring Friday Music Nights and Saturday DJ Karaoke with Kelsey"
                 fallbackLabel="Monthly Entertainment Flyer"
                 className="w-full h-auto object-contain"
               />

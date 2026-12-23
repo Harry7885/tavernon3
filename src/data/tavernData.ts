@@ -51,7 +51,7 @@ export const TAVERN_IMAGES = {
   brunchMimosas: '/src/assets/images/brunch-mimosas.webp',
   diningRoom: '/src/assets/images/hero_tavern_dining_1797456412587.jpg',
   brunchSkillet: '/src/assets/images/brunch_short_rib_1797456414234.jpg',
-  entertainmentFlyer: '/assets/aistudio/Jun_Events_Flyer___1__c0ccb7e4.jpg',
+  entertainmentFlyer: '/assets/aistudio/January_2027_Live_Music_Poster.jpg',
   promotionFlyer: '/assets/aistudio/A_New_Design-2_d50acd38.jpg',
 } as const;
 
@@ -1021,39 +1021,39 @@ export const BRUNCH_DISHES: DishItem[] = [
 ];
 
 export const ENTERTAINMENT_SCHEDULE = {
-  monthLabel: 'December',
+  monthLabel: 'January',
   description:
     'A fresh entertainment flyer is issued every month featuring Friday evening live music and Saturday DJ Karaoke with Kelsey.',
   fridays: [
     {
-      date: '04 Dec',
-      act: 'Alex Cohen',
+      date: '08 Jan',
+      act: 'The Acoustic Thunder',
       time: '6:00 PM – 9:00 PM',
       note: 'Friday Music Night',
     },
     {
-      date: '11 Dec',
-      act: 'Luke Domozick',
+      date: '15 Jan',
+      act: 'Brett Potter',
       time: '6:00 PM – 9:00 PM',
       note: 'Friday Music Night',
     },
     {
-      date: '18 Dec',
-      act: 'Rahsaan Langley',
+      date: '22 Jan',
+      act: 'Usual Suspects',
       time: '6:00 PM – 9:00 PM',
       note: 'Friday Music Night',
     },
     {
-      date: '25 Dec',
-      act: 'Closed',
-      time: 'Christmas Day',
-      note: 'Holiday Closure',
+      date: '29 Jan',
+      act: 'On The Fly - FCM Acoustic',
+      time: '6:00 PM – 9:00 PM',
+      note: 'Friday Music Night',
     },
   ],
   saturday: {
     title: 'DJ Karaoke with Kelsey',
     detail: 'Every Saturday night in the main bar · All requests welcome',
-    time: '8:00 PM – 10:00 PM',
+    time: '6:00 PM – 9:00 PM',
   },
 } as const;
 

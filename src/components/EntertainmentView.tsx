@@ -48,7 +48,7 @@ export function EntertainmentView({
                 >
                   <ResilientImage
                     src={TAVERN_IMAGES.entertainmentFlyer}
-                    alt="Tavern on 3 December Music Night entertainment flyer featuring Alex Cohen, Luke Domozick, Rahsaan Langley, and Saturday DJ Karaoke with Kelsey"
+                    alt="Tavern on 3 January live music flyer featuring The Acoustic Thunder, Brett Potter, Usual Suspects, On The Fly - FCM Acoustic, and Saturday DJ Karaoke with Kelsey"
                     fallbackLabel="Monthly Entertainment Flyer"
                     className="w-full h-auto object-contain"
                   />
