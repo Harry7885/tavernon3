@@ -22,6 +22,11 @@ export default {
       return handleApplicationRequest(request, env);
     }
 
+    if (url.pathname === '/rocky-hill-food') {
+      const indexUrl = new URL('/', url);
+      return env.ASSETS.fetch(new Request(indexUrl, request));
+    }
+
     return env.ASSETS.fetch(request);
   },
 };

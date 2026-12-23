@@ -156,6 +156,7 @@ function Instagram3DIcon({ className = 'size-8' }: { className?: string }) {
 }
 
 const NAV_ITEMS: { id: PageRoute; label: string }[] = [
+  { id: 'rocky-hill-food', label: 'Rocky Hill Food' },
   { id: 'menu', label: 'Menu' },
   { id: 'drinks', label: 'Drinks' },
   { id: 'happy-hour', label: 'Happy Hour' },

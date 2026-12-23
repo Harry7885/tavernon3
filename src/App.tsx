@@ -17,6 +17,7 @@ import { MenuView } from './components/MenuView';
 import { PromotionView } from './components/PromotionView';
 import { ReservationModal } from './components/ReservationModal';
 import { VisitView } from './components/VisitView';
+import { RockyHillFoodView } from './components/RockyHillFoodView';
 import { PageRoute, TAVERN_IMAGES } from './data/tavernData';
 
 const VALID_PAGES: PageRoute[] = [
@@ -28,6 +29,7 @@ const VALID_PAGES: PageRoute[] = [
   'entertainment',
   'promotion',
   'visit',
+  'rocky-hill-food',
 ];
 
 const MAPS_API_KEY =
@@ -35,6 +37,9 @@ const MAPS_API_KEY =
   '';
 
 function getInitialPage(): PageRoute {
+  if (window.location.pathname === '/rocky-hill-food') {
+    return 'rocky-hill-food';
+  }
   const hash = window.location.hash.replace(/^#\/?/, '') as PageRoute;
   return VALID_PAGES.includes(hash) ? hash : 'home';
 }
@@ -49,6 +54,10 @@ export default function App() {
 
   useEffect(() => {
     const onHashChange = () => {
+      if (window.location.pathname === '/rocky-hill-food') {
+        setCurrentPage('rocky-hill-food');
+        return;
+      }
       const hash = window.location.hash.replace(/^#\/?/, '');
       if (hash === 'apply') {
         setApplyTab('job');
@@ -58,8 +67,39 @@ export default function App() {
       setCurrentPage(getInitialPage());
     };
     window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onHashChange);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('popstate', onHashChange);
+    };
   }, []);
+
+  useEffect(() => {
+    const description =
+      document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    const canonical =
+      document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+
+    if (currentPage === 'rocky-hill-food') {
+      document.title = 'Rocky Hill Food | Tavern on 3';
+      description?.setAttribute(
+        'content',
+        'Looking for great Rocky Hill food? Visit Tavern on 3 for modern American fare, burgers, shareable starters, cocktails, takeout, and live entertainment.'
+      );
+      canonical?.setAttribute(
+        'href',
+        'https://tavernon3.com/rocky-hill-food'
+      );
+    } else {
+      document.title =
+        'Tavern on 3 | Rocky Hill, CT Restaurant, Bar & Grill';
+      description?.setAttribute(
+        'content',
+        'bars & pubs in rocky hill, food near rocky hill, and bar and grill rocky hill, visit Tavern on 3 for modern American fare, cocktails & live music.'
+      );
+      canonical?.setAttribute('href', 'https://tavernon3.com/');
+    }
+  }, [currentPage]);
 
   useEffect(() => {
     const onQuotaExceeded = () => setQuotaExceeded(true);
@@ -70,9 +110,13 @@ export default function App() {
 
   const handleNavigate = (page: PageRoute) => {
     setCurrentPage(page);
-    const nextHash = page === 'home' ? '' : `#${page}`;
-    if (window.location.hash !== nextHash) {
-      window.history.pushState(null, '', nextHash || window.location.pathname);
+    if (page === 'rocky-hill-food') {
+      if (window.location.pathname !== '/rocky-hill-food') {
+        window.history.pushState(null, '', '/rocky-hill-food');
+      }
+    } else {
+      const nextUrl = page === 'home' ? '/' : `/#${page}`;
+      window.history.pushState(null, '', nextUrl);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -160,6 +204,12 @@ export default function App() {
         {currentPage === 'promotion' && <PromotionView />}
         {currentPage === 'visit' && (
           <VisitView onOpenReserve={handleOpenReserve} />
+        )}
+        {currentPage === 'rocky-hill-food' && (
+          <RockyHillFoodView
+            onNavigate={handleNavigate}
+            onOpenReserve={handleOpenReserve}
+          />
         )}
       </main>
 
