@@ -29,9 +29,13 @@ export function HomeView({ onNavigate, onOpenReserve }: HomeViewProps) {
           <p className="tavern-eyebrow mt-8">{TAVERN_INFO.cityState}</p>
 
           <h1 className="mt-4 font-display text-2xl sm:text-3xl md:text-4xl font-semibold uppercase tracking-[0.08em] text-[#f4efe4] text-balance">
-            GOOD EATS. CRAFT DRINKS.{' '}
-            <span className="text-[var(--primary)]">TAVERN STYLE.</span>
+            Rocky Hill&apos;s Neighborhood{' '}
+            <span className="text-[var(--primary)]">Bar &amp; Grill</span>
           </h1>
+          <p className="mt-4 max-w-2xl text-sm text-[var(--muted-foreground)] text-balance sm:text-base">
+            Sirloin burgers, wings, weekend brunch, happy hour, craft cocktails,
+            live music, and karaoke in Rocky Hill, Connecticut.
+          </p>
 
           <div className="mt-6 grid w-full max-w-md gap-3 sm:grid-cols-2">
             <a
