@@ -8,6 +8,10 @@ import {
   handleApplicationRequest,
   type ApplicationEmailEnvironment,
 } from './application-email';
+import {
+  handleReservationRequest,
+  type ReservationEmailEnvironment,
+} from './reservation-email';
 
 const rootDir = dirname(fileURLToPath(import.meta.url));
 async function submitApplication(req: Request, res: Response): Promise<void> {
@@ -26,11 +30,30 @@ async function submitApplication(req: Request, res: Response): Promise<void> {
     .send(await response.text());
 }
 
+async function submitReservation(req: Request, res: Response): Promise<void> {
+  const request = new globalThis.Request('http://localhost/api/reservations', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req.body),
+  });
+  const response = await handleReservationRequest(
+    request,
+    process.env as ReservationEmailEnvironment
+  );
+  res
+    .status(response.status)
+    .type('application/json')
+    .send(await response.text());
+}
+
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '12mb' }));
   app.post('/api/applications', (req, res, next) => {
     void submitApplication(req, res).catch(next);
+  });
+  app.post('/api/reservations', (req, res, next) => {
+    void submitReservation(req, res).catch(next);
   });
 
   if (process.env.NODE_ENV === 'production') {

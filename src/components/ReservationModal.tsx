@@ -28,13 +28,15 @@ export function ReservationModal({
   const todayStr = new Date().toISOString().split('T')[0];
 
   const [name, setName] = useState('');
-  const [contact, setContact] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [date, setDate] = useState(todayStr);
   const [time, setTime] = useState('6:30 PM');
   const [partySize, setPartySize] = useState('2');
   const [note, setNote] = useState(initialNote);
   const [error, setError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     setNote(initialNote);
@@ -43,42 +45,72 @@ export function ReservationModal({
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !isSubmitting) onClose();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+  }, [isOpen, isSubmitting, onClose]);
 
   if (!isOpen) return null;
 
-  const isValidContact = (val: string) => {
-    const trimmed = val.trim();
-    return (
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) ||
-      trimmed.replace(/\D/g, '').length >= 10
-    );
-  };
-
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError(null);
 
     if (name.trim().length < 2) {
       setError('Please enter your name for the table.');
       return;
     }
-    if (!isValidContact(contact)) {
-      setError('Please provide a valid email or 10-digit phone number.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Please provide a valid email address for your confirmation.');
       return;
     }
     if (!date) {
       setError('Please select a date.');
       return;
     }
-    setConfirmed(true);
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch('/api/reservations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          date,
+          time,
+          partySize,
+          note: note.trim(),
+        }),
+      });
+      const result: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message =
+          typeof result === 'object' &&
+          result !== null &&
+          'error' in result &&
+          typeof result.error === 'string'
+            ? result.error
+            : 'We could not send your reservation request. Please try again.';
+        throw new Error(message);
+      }
+      setConfirmed(true);
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : 'We could not send your reservation request. Please try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleCloseAndReset = () => {
+    if (isSubmitting) return;
     setConfirmed(false);
     setError(null);
     onClose();
@@ -111,8 +143,9 @@ export function ReservationModal({
           <button
             type="button"
             onClick={handleCloseAndReset}
+            disabled={isSubmitting}
             aria-label="Close reservation dialog"
-            className="p-2 -mr-2 text-[#c2b6a3] hover:text-[#f4efe4] rounded-md hover:bg-white/5 transition-colors cursor-pointer"
+            className="p-2 -mr-2 text-[#c2b6a3] hover:text-[#f4efe4] disabled:opacity-50 rounded-md hover:bg-white/5 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -128,12 +161,14 @@ export function ReservationModal({
               <div className="text-sm text-emerald-100">
                 <p className="font-semibold">Reservation Request Received</p>
                 <p className="mt-1 leading-relaxed text-emerald-200/90">
-                  We have your request for{' '}
+                  We emailed your request for{' '}
                   <strong className="tabular-nums">{partySize}</strong>{' '}
                   {partySize === '1' ? 'guest' : 'guests'} on{' '}
                   <strong className="tabular-nums">{date}</strong> at{' '}
                   <strong className="tabular-nums">{time}</strong> under{' '}
-                  <strong>{name.trim()}</strong>.
+                  <strong>{name.trim()}</strong> to{' '}
+                  <strong>{email.trim()}</strong>. This is a request, not a
+                  confirmed reservation.
                 </p>
               </div>
             </div>
@@ -174,6 +209,8 @@ export function ReservationModal({
                 <input
                   id="modal-name"
                   type="text"
+                  autoComplete="name"
+                  required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your name"
@@ -183,20 +220,40 @@ export function ReservationModal({
 
               <div>
                 <label
-                  htmlFor="modal-contact"
+                  htmlFor="modal-email"
                   className="block font-display text-xs uppercase tracking-[0.14em] text-[#c2b6a3] mb-1.5"
                 >
-                  Phone or Email
+                  Email
                 </label>
                 <input
-                  id="modal-contact"
-                  type="text"
-                  value={contact}
-                  onChange={(e) => setContact(e.target.value)}
-                  placeholder="(860) 555-0192"
+                  id="modal-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
                   className="w-full px-3.5 py-2.5 text-sm bg-[#181411] border border-[rgba(244,239,228,0.18)] rounded-md text-[#f4efe4] placeholder:text-[#8f8474] focus:outline-none focus:border-[#d9a854]"
                 />
               </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="modal-phone"
+                className="block font-display text-xs uppercase tracking-[0.14em] text-[#c2b6a3] mb-1.5"
+              >
+                Phone (Optional)
+              </label>
+              <input
+                id="modal-phone"
+                type="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="(860) 555-0192"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#181411] border border-[rgba(244,239,228,0.18)] rounded-md text-[#f4efe4] placeholder:text-[#8f8474] focus:outline-none focus:border-[#d9a854]"
+              />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -211,6 +268,7 @@ export function ReservationModal({
                   id="modal-date"
                   type="date"
                   min={todayStr}
+                  required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   className="w-full px-3 py-2.5 text-sm bg-[#181411] border border-[rgba(244,239,228,0.18)] rounded-md text-[#f4efe4] tabular-nums focus:outline-none focus:border-[#d9a854]"
@@ -300,15 +358,17 @@ export function ReservationModal({
                 <button
                   type="button"
                   onClick={handleCloseAndReset}
+                  disabled={isSubmitting}
                   className="px-4 py-2 font-display text-xs uppercase tracking-[0.14em] text-[#c2b6a3] hover:text-[#f4efe4] rounded-md transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 font-display text-xs sm:text-sm uppercase tracking-[0.14em] bg-[#d9a854] hover:bg-[#e5b96b] text-[#181411] font-medium rounded-md transition-colors cursor-pointer min-h-[40px]"
+                  disabled={isSubmitting}
+                  className="px-5 py-2.5 font-display text-xs sm:text-sm uppercase tracking-[0.14em] bg-[#d9a854] hover:bg-[#e5b96b] disabled:opacity-60 disabled:cursor-wait text-[#181411] font-medium rounded-md transition-colors cursor-pointer min-h-[40px]"
                 >
-                  Request Table
+                  {isSubmitting ? 'Sending Request...' : 'Request Table'}
                 </button>
               </div>
             </div>

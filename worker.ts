@@ -1,4 +1,5 @@
 import { handleApplicationRequest } from './application-email';
+import { handleReservationRequest } from './reservation-email';
 
 interface Env {
   APPLICATION_EMAIL?: string;
@@ -20,6 +21,15 @@ export default {
         );
       }
       return handleApplicationRequest(request, env);
+    }
+    if (url.pathname === '/api/reservations') {
+      if (request.method !== 'POST') {
+        return Response.json(
+          { error: 'Method not allowed.' },
+          { status: 405, headers: { Allow: 'POST' } }
+        );
+      }
+      return handleReservationRequest(request, env);
     }
 
     if (url.pathname === '/rocky-hill-food') {
