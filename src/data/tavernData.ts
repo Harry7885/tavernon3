@@ -6,8 +6,7 @@ export type PageRoute =
   | 'brunch'
   | 'entertainment'
   | 'promotion'
-  | 'visit'
-  | 'rocky-hill-food';
+  | 'visit';
 
 export type MenuCategoryId =
   | 'soups-salads'

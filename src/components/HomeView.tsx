@@ -33,8 +33,9 @@ export function HomeView({ onNavigate, onOpenReserve }: HomeViewProps) {
             <span className="text-[var(--primary)]">Bar &amp; Grill</span>
           </h1>
           <p className="mt-4 max-w-2xl text-sm text-[var(--muted-foreground)] text-balance sm:text-base">
-            Sirloin burgers, wings, weekend brunch, happy hour, craft cocktails,
-            live music, and karaoke in Rocky Hill, Connecticut.
+            Good food, great drinks, better nights in Rocky Hill, CT. Tavern on
+            3 is your neighborhood restaurant, serving sirloin burgers, wings,
+            weekend brunch, happy hour, craft cocktails, live music, and karaoke.
           </p>
 
           <div className="mt-6 grid w-full max-w-md gap-3 sm:grid-cols-2">

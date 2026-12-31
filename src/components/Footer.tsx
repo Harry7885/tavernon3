@@ -7,7 +7,6 @@ interface FooterProps {
 
 export function Footer({ onNavigate, onOpenApply }: FooterProps) {
   const exploreLinks: { id: PageRoute; label: string }[] = [
-    { id: 'rocky-hill-food', label: 'Rocky Hill Food' },
     { id: 'menu', label: 'Menu' },
     { id: 'drinks', label: 'Drinks' },
     { id: 'happy-hour', label: 'Happy Hour' },
